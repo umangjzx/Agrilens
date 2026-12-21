@@ -37,7 +37,7 @@ degrades to demo data instead.
 ## 3. Project structure
 
 ```
-agrilens-mern/
+Agrilens/
 ├── server/
 │   ├── config/db.js              # Mongo connection (non-blocking on failure)
 │   ├── models/                   # User, Farm, ScanResult, FarmMetric,
@@ -151,7 +151,7 @@ Open the URL Vite prints (usually `http://localhost:5173`).
 
 1. Go to `/register`, create an account → you're redirected into the **Onboarding wizard**.
 2. Complete onboarding → lands you in `/dashboard` with a real farm saved in MongoDB.
-3. Try **Disease Detection** (upload any photo — real upload + deterministic mock diagnosis), **Crop Recommendation**, **Soil Analysis**, **Irrigation**, **Yield Prediction** (all real computed logic), **Weather** (demo unless you set `WEATHER_API_KEY`), **Market**, **Schemes**, **Analytics**, **Settings**, **Notifications**, and the floating **AI Assistant** chat button (available on every dashboard page).
+3. Try **Disease Detection** (upload a leaf photo — runs the bundled CNN, and falls back to a clearly labelled mock if the model fails to load), **Crop Recommendation**, **Soil Analysis**, **Irrigation**, **Yield Prediction** (all real computed logic), **Weather** (demo unless you set `WEATHER_API_KEY`), **Market**, **Schemes**, **Analytics**, **Settings**, **Notifications**, and the floating **AI Assistant** chat button (available on every dashboard page).
 
 ---
 
@@ -173,8 +173,8 @@ Base URL: `http://localhost:5000/api`
 | POST | `/irrigation` | – | `{ crop,soilMoisture,temperature,humidity,rainfallForecastMm,soilType,farmAreaAcres }` |
 | POST | `/yield-prediction` | – | `{ crop,farmSizeAcres,soilQuality,rainfallMm,temperature,fertilizerUsageKgPerAcre,irrigationType }` |
 | GET | `/weather?city=` | – | Real or demo weather |
-| GET | `/market` | – | Demo market prices |
-| GET | `/schemes?search=&category=` | – | Government schemes (demo) |
+| GET | `/market` | – | Real mandi prices if `MARKET_API_KEY` is set, otherwise labelled demo data |
+| GET | `/schemes?search=&category=` | – | Government schemes (reference data) |
 | POST | `/chat` | optional | `{ message, sessionId, language, farmId }` |
 | GET/DELETE | `/chat/:sessionId` | – | History / clear |
 | GET | `/notifications` | required | + PUT `/read-all`, PUT `/:id/read`, DELETE `/:id` |
@@ -203,3 +203,14 @@ All error responses are `{ message: "..." }` — no stack traces are ever sent t
 - CORS is restricted to `CLIENT_URL`.
 - The server never crashes if MongoDB is unreachable at boot — it logs a warning and keeps serving non-DB routes; DB-backed routes will error until Mongo is reachable.
 - Dark mode is the default theme; toggle in the navbar or Settings.
+
+---
+
+## 9. Credits
+
+- Plant-disease CNN: a small MIT-licensed model trained on the PlantVillage dataset. <!-- TODO: add the model author/link and keep its licence text next to the model files in server/models/plant_disease_cnn/ -->
+- Weather: [OpenWeatherMap](https://openweathermap.org/api). Market prices: [data.gov.in](https://www.data.gov.in/) Agmarknet.
+
+## 10. License
+
+[MIT](LICENSE)
