@@ -35,7 +35,7 @@ export default function Chatbot() {
     setSending(true);
     try {
       const data = await sendChatMessage({ message: value, sessionId: getSessionId(), language });
-      setMessages((m) => [...m, { role: 'assistant', content: data.reply }]);
+      setMessages((m) => [...m, { role: 'assistant', content: data.reply, toolsUsed: data.toolsUsed || [] }]);
       setSuggestions(data.suggestedQuestions || []);
     } catch {
       setMessages((m) => [...m, { role: 'assistant', content: 'Sorry, I could not reach the assistant service. Please try again.' }]);
@@ -56,7 +56,14 @@ export default function Chatbot() {
           </div>
           <div className="chat-log" ref={logRef}>
             {messages.map((m, i) => (
-              <div key={i} className={`chat-bubble ${m.role === 'user' ? 'user' : 'bot'}`}>{m.content}</div>
+              <div key={i} className={`chat-bubble ${m.role === 'user' ? 'user' : 'bot'}`}>
+                {m.content}
+                {m.toolsUsed?.length > 0 && (
+                  <div style={{ marginTop: 6, fontSize: '0.72rem', opacity: 0.7 }}>
+                    Checked: {[...new Set(m.toolsUsed)].map((t) => t.replace(/_/g, ' ')).join(', ')}
+                  </div>
+                )}
+              </div>
             ))}
             {sending && <div className="chat-bubble bot">Thinking…</div>}
           </div>

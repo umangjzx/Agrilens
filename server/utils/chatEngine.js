@@ -9,6 +9,9 @@
  * never breaks.
  */
 
+const { getLlmConfig } = require('./llmClient');
+const { runFarmAgent } = require('./farmAgent');
+
 // A tiny translation table for the assistant's own stock phrases.
 // Real multilingual support should come from a translation API or an LLM
 // prompted in the target language — this demonstrates the selector working.
@@ -20,6 +23,25 @@ const INTRO = {
   kn: 'ನಾನು ಕಂಡುಕೊಂಡಿದ್ದು ಇಲ್ಲಿದೆ',
   ml: 'ഞാൻ കണ്ടെത്തിയത് ഇതാ',
 };
+
+/**
+ * Returns { reply, toolsUsed, mode }. Order of preference:
+ *  1. Tool-calling agent (LLM_PROVIDER: ollama/groq/gemini/openrouter, or LLM_BASE_URL)
+ *  2. Plain LLM reply (OPENROUTER_API_KEY / ANTHROPIC_API_KEY)
+ *  3. Rule-based engine (always available, no network)
+ */
+async function generateReplyDetailed(message, context = {}) {
+  if (getLlmConfig()) {
+    try {
+      const { reply, toolsUsed } = await runFarmAgent(message, context);
+      return { reply, toolsUsed, mode: 'agent' };
+    } catch (err) {
+      console.warn('[chat] Agent failed, falling back:', err.message);
+    }
+  }
+  const reply = await generateReply(message, context);
+  return { reply, toolsUsed: [], mode: 'classic' };
+}
 
 async function generateReply(message, context = {}) {
   if (process.env.OPENROUTER_API_KEY) {
@@ -142,4 +164,4 @@ const SUGGESTED_QUESTIONS = [
   'When is the best time to sell my crop?',
 ];
 
-module.exports = { generateReply, SUGGESTED_QUESTIONS };
+module.exports = { generateReply, generateReplyDetailed, SUGGESTED_QUESTIONS };

@@ -217,3 +217,13 @@ All error responses are `{ message: "..." }` — no stack traces are ever sent t
 ## 10. License
 
 [MIT](LICENSE)
+
+---
+
+## Agentic assistant (upgrade)
+
+Set `LLM_PROVIDER` (`ollama`, `groq`, `gemini` or `openrouter`, all free or local; see `server/.env.example`) and the chatbot becomes a **tool-calling agent**. It decides which of AgriLens's own engines to run (weather, irrigation, soil, crop recommendation, yield, market prices, government schemes, your recent disease scans), reads the real results and answers from them. The chat UI shows which tools it checked.
+
+- Tools run server-side with the farm and user taken from the authenticated request, never from model-supplied ids; arguments are validated and clamped.
+- The loop is bounded, demo data is labelled as such, and any failure falls back to the rule-based assistant, so chat never breaks.
+- Disease diagnosis stays with the image model; the agent only points to it.
