@@ -1,6 +1,6 @@
 const ChatMessage = require('../models/ChatMessage');
 const Farm = require('../models/Farm');
-const { generateReply, SUGGESTED_QUESTIONS } = require('../utils/chatEngine');
+const { generateReplyDetailed, SUGGESTED_QUESTIONS } = require('../utils/chatEngine');
 const { getWeather } = require('../utils/weatherService');
 const asyncHandler = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
@@ -30,14 +30,21 @@ const sendMessage = asyncHandler(async (req, res) => {
     sessionId, role: 'user', content: message, language: language || 'en',
   });
 
-  const reply = await generateReply(message, { farm, weather, language });
+  const prior = await ChatMessage.find({ sessionId, user: req.user ? req.user._id : null })
+    .sort({ createdAt: -1 }).limit(7).lean();
+  const history = prior.reverse().slice(0, -1) // drop the message we just saved
+    .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content).slice(0, 600) }));
+
+  const { reply, toolsUsed, mode } = await generateReplyDetailed(message, {
+    farm, weather, language, history, userId: req.user ? req.user._id : null,
+  });
 
   const saved = await ChatMessage.create({
     user: req.user ? req.user._id : null,
     sessionId, role: 'assistant', content: reply, language: language || 'en',
   });
 
-  res.json({ reply, messageId: saved._id, suggestedQuestions: SUGGESTED_QUESTIONS });
+  res.json({ reply, messageId: saved._id, toolsUsed, mode, suggestedQuestions: SUGGESTED_QUESTIONS });
 });
 
 const getHistory = asyncHandler(async (req, res) => {
