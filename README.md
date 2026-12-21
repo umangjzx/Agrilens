@@ -201,6 +201,9 @@ All error responses are `{ message: "..." }` — no stack traces are ever sent t
 
 - Passwords are hashed with bcrypt; JWTs expire per `JWT_EXPIRES_IN`.
 - CORS is restricted to `CLIENT_URL`.
+- `POST /api/scans` saves each scan to MongoDB, so it needs a reachable database; without one the upload is processed but the request times out after 10 s. The pure-logic endpoints (crop, soil, irrigation, yield) work without a database.
+- `server/models/plant_disease_cnn/model.onnx` is about 72 MB, which makes clones large. Consider Git LFS if you add more models.
+- Run `npm test` in `server/` (18 tests) and `npm run build` / `npm run lint` in `client/` before opening a PR.
 - The server never crashes if MongoDB is unreachable at boot — it logs a warning and keeps serving non-DB routes; DB-backed routes will error until Mongo is reachable.
 - Dark mode is the default theme; toggle in the navbar or Settings.
 
