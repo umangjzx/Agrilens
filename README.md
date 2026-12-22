@@ -260,3 +260,5 @@ Set `LLM_PROVIDER` (`ollama`, `groq`, `gemini` or `openrouter`, all free or loca
 - Tools run server-side with the farm and user taken from the authenticated request, never from model-supplied ids; arguments are validated and clamped.
 - The loop is bounded, demo data is labelled as such, and any failure falls back to the rule-based assistant, so chat never breaks.
 - Disease diagnosis stays with the image model; the agent only points to it.
+
+Without `LLM_PROVIDER`, `chatEngine.js` uses a plain (non-agent) LLM reply instead: OpenRouter if `OPENROUTER_API_KEY` is set, otherwise Anthropic (direct call to the Anthropic Messages API) if `ANTHROPIC_API_KEY` is set, and the rule-based engine if neither is set or the call fails. Anthropic is therefore a supported chatbot LLM provider alongside Ollama, Groq, Gemini and OpenRouter, but it is not a value of `LLM_PROVIDER`.
