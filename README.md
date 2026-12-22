@@ -78,6 +78,39 @@ Agrilens/
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart LR
+    User["Farmer (browser)"] --> SPA["React + Vite SPA"]
+    SPA -->|"Axios /api"| API["Express app"]
+    subgraph srv["Node.js server"]
+        API --> MW["Middleware: helmet, cors, sanitize, auth, rate limit, upload"]
+        MW --> RT["Routes and controllers"]
+        RT --> ENG["Rule-based engines: crop, soil, irrigation, yield"]
+        RT --> DIAG["diagnosisEngine: sharp + ONNX Runtime"]
+        RT --> CHAT["chatEngine"]
+        CHAT --> AGENT["farmAgent: tool-calling loop"]
+        AGENT --> ENG
+        AGENT --> WX["weatherService"]
+        AGENT --> MKT["marketData"]
+        AGENT --> SCH["schemesData"]
+    end
+    DIAG --> ONNX[("plant_disease_cnn model.onnx")]
+    RT --> DB[("MongoDB via Mongoose")]
+    MKT --> DB
+    WX --> OWM["OpenWeatherMap API"]
+    MKT --> GOV["data.gov.in Agmarknet API"]
+    CHAT --> LLM["LLM provider: Ollama, Groq, Gemini, OpenRouter or Anthropic"]
+    AGENT --> LLM
+```
+
+- **React SPA**: `client/src/` (pages in `pages/`, API wrappers in `api/`, auth in `context/`).
+- **Express app and middleware**: `server/app.js`, `server/middleware/`.
+- **Routes and controllers**: `server/routes/`, `server/controllers/`.
+- **Engines, agent and external services**: `server/utils/` (`farmAgent.js`, `chatEngine.js`, `llmClient.js`, `weatherService.js`, `marketData.js`, `diagnosisEngine.js`).
+- **Data and model**: `server/models/` (Mongoose schemas) and `server/models/plant_disease_cnn/` (ONNX model).
+
 ## 4. Prerequisites
 
 - Node.js 18+
@@ -227,3 +260,5 @@ Set `LLM_PROVIDER` (`ollama`, `groq`, `gemini` or `openrouter`, all free or loca
 - Tools run server-side with the farm and user taken from the authenticated request, never from model-supplied ids; arguments are validated and clamped.
 - The loop is bounded, demo data is labelled as such, and any failure falls back to the rule-based assistant, so chat never breaks.
 - Disease diagnosis stays with the image model; the agent only points to it.
+
+Without `LLM_PROVIDER`, `chatEngine.js` uses a plain (non-agent) LLM reply instead: OpenRouter if `OPENROUTER_API_KEY` is set, otherwise Anthropic (direct call to the Anthropic Messages API) if `ANTHROPIC_API_KEY` is set, and the rule-based engine if neither is set or the call fails. Anthropic is therefore a supported chatbot LLM provider alongside Ollama, Groq, Gemini and OpenRouter, but it is not a value of `LLM_PROVIDER`.
