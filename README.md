@@ -78,6 +78,39 @@ Agrilens/
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart LR
+    User["Farmer (browser)"] --> SPA["React + Vite SPA"]
+    SPA -->|"Axios /api"| API["Express app"]
+    subgraph srv["Node.js server"]
+        API --> MW["Middleware: helmet, cors, sanitize, auth, rate limit, upload"]
+        MW --> RT["Routes and controllers"]
+        RT --> ENG["Rule-based engines: crop, soil, irrigation, yield"]
+        RT --> DIAG["diagnosisEngine: sharp + ONNX Runtime"]
+        RT --> CHAT["chatEngine"]
+        CHAT --> AGENT["farmAgent: tool-calling loop"]
+        AGENT --> ENG
+        AGENT --> WX["weatherService"]
+        AGENT --> MKT["marketData"]
+        AGENT --> SCH["schemesData"]
+    end
+    DIAG --> ONNX[("plant_disease_cnn model.onnx")]
+    RT --> DB[("MongoDB via Mongoose")]
+    MKT --> DB
+    WX --> OWM["OpenWeatherMap API"]
+    MKT --> GOV["data.gov.in Agmarknet API"]
+    CHAT --> LLM["LLM provider: Ollama, Groq, Gemini, OpenRouter or Anthropic"]
+    AGENT --> LLM
+```
+
+- **React SPA**: `client/src/` (pages in `pages/`, API wrappers in `api/`, auth in `context/`).
+- **Express app and middleware**: `server/app.js`, `server/middleware/`.
+- **Routes and controllers**: `server/routes/`, `server/controllers/`.
+- **Engines, agent and external services**: `server/utils/` (`farmAgent.js`, `chatEngine.js`, `llmClient.js`, `weatherService.js`, `marketData.js`, `diagnosisEngine.js`).
+- **Data and model**: `server/models/` (Mongoose schemas) and `server/models/plant_disease_cnn/` (ONNX model).
+
 ## 4. Prerequisites
 
 - Node.js 18+
